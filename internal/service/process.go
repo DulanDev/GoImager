@@ -15,7 +15,6 @@ import (
 	"github.com/disintegration/imaging"
 )
 
-// ProcessParams carries the URL-parameter-driven transformation request.
 type ProcessParams struct {
 	Src    string
 	W      int
@@ -29,8 +28,6 @@ type ProcessParams struct {
 	Flip   string
 }
 
-// Process fetches a remote source image and applies the requested transforms,
-// returning encoded bytes plus the output content type.
 func Process(p ProcessParams, cfg config.Config, client *http.Client) ([]byte, string, error) {
 	if p.Src == "" {
 		return nil, "", &ErrInvalid{Code: "MISSING_SRC", Message: "src param is required"}
@@ -47,17 +44,10 @@ func Process(p ProcessParams, cfg config.Config, client *http.Client) ([]byte, s
 	}
 
 	if client == nil {
-		// SSRF-hardened default: blocks private/reserved destinations
-		// (RFC 1918, link-local, loopback, ULA) and re-applies the
-		// allowlist on every redirect.
 		client = NewSafeHTTPClient(cfg, 20*time.Second)
 	}
 	resp, err := client.Get(p.Src)
 	if err != nil {
-		// Mask the underlying error: stdlib http error strings can leak
-		// resolved IPs / internal hostnames, which combined with the
-		// wildcard-allowlist default is an information-disclosure vector.
-		// Log the real cause server-side for operator diagnostics.
 		slog.Default().Debug("src fetch failed", "src", p.Src, "err", err)
 		return nil, "", &ErrInvalid{Code: "SRC_FETCH_FAILED", Message: "failed to fetch source image"}
 	}

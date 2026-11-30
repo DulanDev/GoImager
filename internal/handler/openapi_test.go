@@ -8,7 +8,6 @@ import (
 	"testing/fstest"
 )
 
-// minimal YAML spec that parses as both YAML and JSON-friendly map.
 const sampleSpec = "openapi: 3.0.3\ninfo:\n  title: t\n  version: \"1\"\npaths: {}\n"
 
 func TestOpenAPI_NilReturns404(t *testing.T) {
@@ -40,7 +39,6 @@ func TestOpenAPI_YAMLView(t *testing.T) {
 func TestOpenAPI_JSONView(t *testing.T) {
 	srv := &Server{OpenAPIYAML: []byte(sampleSpec)}
 	rec := httptest.NewRecorder()
-	// ".json" path or Accept: application/json both trigger JSON.
 	req := httptest.NewRequest(http.MethodGet, "/openapi.json", nil)
 	req.Header.Set("Accept", "application/json")
 	srv.OpenAPI(rec, req)
@@ -50,9 +48,7 @@ func TestOpenAPI_JSONView(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
 		t.Errorf("Content-Type = %q, want application/json*", ct)
 	}
-	// The YAML→JSON conversion turns `openapi: 3.0.3` into a quoted string.
 	if !strings.Contains(rec.Body.String(), `"openapi":"3.0.3"`) {
-		// json.Encoder doesn't always quote in tests; tolerate `{` too.
 		if !strings.Contains(rec.Body.String(), `"openapi"`) {
 			t.Errorf("JSON body missing expected key; got %q", rec.Body.String())
 		}
@@ -93,9 +89,6 @@ func TestSwaggerUI_NilReturns404(t *testing.T) {
 }
 
 func TestSwaggerUI_ServesIndex(t *testing.T) {
-	// UIFS is expected to already be rooted at the UI distribution's root
-	// (i.e. index.html lives at "index.html", not "ui/index.html"). main.go
-	// does the fs.Sub(ui) before calling handler.New.
 	uiFS := fstest.MapFS{
 		"index.html":           {Data: []byte("<!doctype html><title>ui</title>")},
 		"swagger-ui.css":       {Data: []byte("body{color:red}")},

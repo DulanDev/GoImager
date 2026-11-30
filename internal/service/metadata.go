@@ -113,7 +113,7 @@ func scanJPEGExif(data []byte) *exifInfo {
 		}
 		seg := data[i+4 : i+2+segLen]
 		if marker == 0xE1 && bytes.HasPrefix(seg, []byte("Exif\x00\x00")) {
-			if len(seg) < 8 { // "Exif\x00\x00" + at least 2-byte TIFF endian
+			if len(seg) < 8 {
 				return nil
 			}
 			tiff := seg[6:]

@@ -6,11 +6,6 @@ import (
 	"time"
 )
 
-// ProcessingTime sets the X-Processing-Time response header (in
-// milliseconds, float with microsecond precision) on every response.
-// The header is stamped at the first WriteHeader/Write flush, which for
-// image handlers coincides with the end of processing since the full
-// body is written in one call.
 func ProcessingTime(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -44,7 +39,6 @@ func (t *timingWriter) Write(p []byte) (int, error) {
 	return t.ResponseWriter.Write(p)
 }
 
-// ProcessingTimeAdapter returns a gorilla/mux-compatible adapter.
 func ProcessingTimeAdapter() func(http.Handler) http.Handler {
 	return ProcessingTime
 }

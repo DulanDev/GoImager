@@ -45,8 +45,6 @@ func pngBody(t *testing.T, w, h int) (*bytes.Buffer, string) {
 	return body, mw.FormDataContentType()
 }
 
-// multipartWithFields returns a multipart body containing the image
-// plus one form field per map entry.
 func multipartWithFields(t *testing.T, imgBytes []byte, fields map[string]string) (*bytes.Buffer, string) {
 	t.Helper()
 	body := &bytes.Buffer{}
@@ -112,7 +110,6 @@ func TestAuthMiddlewareBlocksRoute(t *testing.T) {
 	srv := newTestServer(config.Config{Auth: config.Auth{APIKey: "k"}})
 	r := mux.NewRouter()
 	r.Use(func(next http.Handler) http.Handler {
-		// simulate AuthAdapter for route test
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			if h := req.Header.Get("Authorization"); h != "Bearer k" {
 				w.WriteHeader(http.StatusUnauthorized)

@@ -29,6 +29,7 @@ service never crashes.
 
 ```sh
 go vet ./...
+go run ./cmd/commentlint              # comment ratchet, see below
 go test ./... -coverprofile=coverage.out
 go tool cover -func=coverage.out
 ```
@@ -54,6 +55,14 @@ change.
 ## Code style
 
 - Idiomatic Go. Run `gofmt -s` before committing.
+- **No code comments.** Names, types and tests carry the meaning. Put a
+  non-obvious decision in an ADR under [`docs/adr/`](docs/adr/), and file
+  an issue for a shortcut instead of explaining it in a comment. Tool
+  directives (`//go:embed`, `//nolint:…`, etc.) are fine. CI runs
+  `go run ./cmd/commentlint`: no file may have more comment lines than
+  `.comment-baseline` allows. After deleting comments, run
+  `go run ./cmd/commentlint -update` to lower the baseline. See
+  [ADR-0001](docs/adr/0001-decisions-live-in-adrs-not-comments.md).
 - Errors returned to clients are the structured `{"error", "code"}`
   shape — see `internal/handler/server.go` `writeError`. Add a new
   `code` constant only when the failure mode is meaningfully distinct.

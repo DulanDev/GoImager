@@ -19,7 +19,7 @@ func TestIsBlockedIP(t *testing.T) {
 		{"private 10", "10.0.0.1", true},
 		{"private 172.16", "172.16.0.1", true},
 		{"private 192.168", "192.168.1.1", true},
-		{"link-local 169.254", "169.254.169.254", true}, // cloud metadata endpoint
+		{"link-local 169.254", "169.254.169.254", true},
 		{"this-host 0.0.0.0", "0.0.0.0", true},
 		{"cgnat 100.64", "100.64.0.1", true},
 		{"ipv6 ula", "fd00::1", true},

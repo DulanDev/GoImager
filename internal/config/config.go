@@ -21,9 +21,6 @@ type Config struct {
 	Allowed   allowedDomains `yaml:"allowed_domains"`
 }
 
-// allowedDomains is a yaml unmarshaler-tolerant wrapper: accepts either a
-// scalar string ("*" or "a.com,b.com") or a YAML list, normalizing to a
-// []string. Used only during yaml parsing; env-var path bypasses this.
 type allowedDomains []string
 
 func (a *allowedDomains) UnmarshalYAML(value *yaml.Node) error {
@@ -40,8 +37,6 @@ func (a *allowedDomains) UnmarshalYAML(value *yaml.Node) error {
 	return nil
 }
 
-// parseAllowedDomains turns a scalar string into a []string exactly like the
-// existing env-var path does: "*" -> ["*"], "a,b" -> ["a","b"].
 func parseAllowedDomains(s string) []string {
 	s = strings.TrimSpace(s)
 	if s == "" || s == "*" {
@@ -73,10 +68,6 @@ type Auth struct {
 	SigningKeys []string `yaml:"signing_keys"`
 }
 
-// SigningKeysList returns the active signing-key list for /process URL
-// verification. SIGNING_KEYS (env) / signing_keys (yaml) take precedence over
-// the single SIGNING_KEY / signing_key value. Empty / nil result means signing
-// is disabled and /process is open.
 func (a Auth) SigningKeysList() []string {
 	if len(a.SigningKeys) > 0 {
 		return a.SigningKeys

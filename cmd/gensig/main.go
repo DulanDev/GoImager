@@ -1,19 +1,3 @@
-// Command gensig produces a signed /process URL for manual testing against a
-// GoImager instance running with SIGNING_KEY (or SIGNING_KEYS) set.
-//
-// Usage:
-//
-//	go run ./cmd/gensig -key=secret -exp=24h 'src=https://example.com/p.jpg&w=800'
-//	go run ./cmd/gensig -key=secret -exp=24h -base=http://localhost:8080 'src=...&w=400'
-//
-// The query string argument may include a leading "?" or "/process?" — both
-// are stripped. Any pre-existing `sig` or `exp` params are replaced. The flag
-// `-exp` accepts any Go time.Duration string ("24h", "30m", "3600s"); the
-// emitted `exp` is a Unix timestamp.
-//
-// The output URL is canonicalized exactly as the server does
-// (internal/sign.Canonical) so the result can be pasted straight into
-// api.http, a browser, or curl.
 package main
 
 import (

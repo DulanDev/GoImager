@@ -8,13 +8,6 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// OpenAPI serves the embedded spec. When the request path ends in .json
-// (or the Accept header prefers JSON), the YAML is unmarshalled and
-// re-emitted as JSON for Swagger UI and other JSON-only consumers.
-// Otherwise the YAML bytes are returned verbatim (Content-Type: application/yaml).
-//
-// Returns 404 when OpenAPIYAML is nil — the server's binary was built
-// without the spec embedded (e.g. a downstream fork that dropped it).
 func (s *Server) OpenAPI(w http.ResponseWriter, r *http.Request) {
 	if len(s.OpenAPIYAML) == 0 {
 		http.NotFound(w, r)
@@ -36,10 +29,6 @@ func (s *Server) OpenAPI(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(doc)
 }
 
-// SwaggerUI serves the vendored Swagger UI static assets rooted at /docs.
-// `s.UIFS` is expected to already be Sub-d at construction time so its
-// root contains index.html, swagger-ui.css, etc. directly. StripPrefix
-// drops the /docs/ mount prefix before FileServer looks up the file.
 func (s *Server) SwaggerUI() http.Handler {
 	if s.UIFS == nil {
 		return http.NotFoundHandler()

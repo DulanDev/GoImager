@@ -242,7 +242,6 @@ func min(a, b int) int {
 	return b
 }
 
-// Thumbnail produces a fixed-size center-crop thumbnail. format defaults to webp.
 func Thumbnail(src io.Reader, width, height int, format string, quality int, cfg config.Optimizer) ([]byte, string, error) {
 	if width <= 0 || height <= 0 {
 		return nil, "", &ErrInvalid{Code: "INVALID_DIMENSIONS", Message: "width and height must be positive"}

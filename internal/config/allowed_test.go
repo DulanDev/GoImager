@@ -77,8 +77,6 @@ func TestIsAllowedURLEmptyHost(t *testing.T) {
 	}
 }
 
-// TestEnvOverridesAvifRpm ensures env vars OPTIMIZER_AVIF_PATH and
-// RATE_LIMIT_RPM override their respective config defaults.
 func TestEnvOverridesAvifRpm(t *testing.T) {
 	t.Setenv("OPTIMIZER_AVIF_PATH", "/custom/avifenc")
 	t.Setenv("RATE_LIMIT_RPM", "120")

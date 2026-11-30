@@ -14,14 +14,11 @@ type bucket struct {
 	last   time.Time
 }
 
-// RateLimiter is a per-client-IP token bucket limiter. Either per-second
-// (rps) or per-minute (rpm) refill is used; rpm overrides rps when > 0.
-// A zero rate disables limiting entirely.
 type RateLimiter struct {
-	rate    float64 // tokens added per second
-	burst   float64
-	mu      sync.Mutex
-	clients map[string]*bucket
+	tokensPerSec float64
+	burst        float64
+	mu           sync.Mutex
+	clients      map[string]*bucket
 }
 
 func NewRateLimiter(rps, rpm int) *RateLimiter {
@@ -34,18 +31,17 @@ func NewRateLimiter(rps, rpm int) *RateLimiter {
 		rate = float64(rps)
 		burst = float64(rps)
 	default:
-		return &RateLimiter{rate: 0}
+		return &RateLimiter{tokensPerSec: 0}
 	}
 	return &RateLimiter{
-		rate:    rate,
-		burst:   burst,
-		clients: make(map[string]*bucket),
+		tokensPerSec: rate,
+		burst:        burst,
+		clients:      make(map[string]*bucket),
 	}
 }
 
-// Allow reports whether client ip may proceed, refilling the bucket first.
 func (rl *RateLimiter) Allow(ip string) bool {
-	if rl == nil || rl.rate <= 0 {
+	if rl == nil || rl.tokensPerSec <= 0 {
 		return true
 	}
 	rl.mu.Lock()
@@ -58,7 +54,7 @@ func (rl *RateLimiter) Allow(ip string) bool {
 		rl.clients[ip] = b
 	}
 	elapsed := now.Sub(b.last).Seconds()
-	b.tokens = min64(b.tokens+elapsed*rl.rate, rl.burst)
+	b.tokens = min64(b.tokens+elapsed*rl.tokensPerSec, rl.burst)
 	b.last = now
 	if b.tokens >= 1 {
 		b.tokens -= 1
@@ -67,7 +63,6 @@ func (rl *RateLimiter) Allow(ip string) bool {
 	return false
 }
 
-// AllowHTTP extracts the client IP and writes 429 when over limit.
 func (rl *RateLimiter) AllowHTTP(w http.ResponseWriter, r *http.Request) bool {
 	return rl.Allow(clientIP(r))
 }
@@ -92,7 +87,6 @@ func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
 	})
 }
 
-// Adapter returns a gorilla/mux-compatible middleware function.
 func (rl *RateLimiter) Adapter() func(http.Handler) http.Handler {
 	return rl.Middleware
 }
@@ -137,8 +131,6 @@ func min64(a, b float64) float64 {
 	return b
 }
 
-// RateFromHeaders reports the configured rate in human form for Retry-After
-// heuristics; unused for now but kept for future admin endpoints.
 func (rl *RateLimiter) RateFromHeaders() string {
-	return strconv.FormatFloat(rl.rate, 'f', 2, 64)
+	return strconv.FormatFloat(rl.tokensPerSec, 'f', 2, 64)
 }

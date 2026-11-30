@@ -24,8 +24,6 @@ func main() {
 	os.Exit(run())
 }
 
-// run loads config, wires routes, and serves until SIGINT/SIGTERM or a
-// fatal listen error. Returns the process exit code.
 func run() int {
 	cfg, err := config.Load()
 	if err != nil {
@@ -54,8 +52,6 @@ func run() int {
 	r.HandleFunc("/convert", srv.Convert).Methods("POST")
 	r.HandleFunc("/optimize", srv.Optimize).Methods("POST")
 	r.HandleFunc("/thumbnail", srv.Thumbnail).Methods("POST")
-	// /process is governed by Sign (HMAC-signed URLs), not the global
-	// Bearer API_KEY middleware — see Authentication Model in specs.
 	r.Handle("/process", middleware.VerifySign(cfg.Auth.SigningKeysList(), http.HandlerFunc(srv.Process))).Methods("GET")
 	r.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("GoImager"))
@@ -101,8 +97,6 @@ func run() int {
 	return 0
 }
 
-// sub returns fsys rooted at dir, or nil if dir is absent. Used so we
-// never serve the embed.FS root (which exposes both openapi.yaml and ui/).
 func sub(fsys fs.FS, dir string) fs.FS {
 	out, err := fs.Sub(fsys, dir)
 	if err != nil {
@@ -126,13 +120,6 @@ func warnMissingTools(cfg *config.Config, log *slog.Logger) {
 	}
 }
 
-// warnOpenProcess logs a loud warning when /process (browser-direct GET
-// that fetches a remote src URL) is reachable without a signing key and
-// the domain allowlist is the wildcard "*". That combination is an open
-// SSRF oracle; the operator should enable signing and/or tighten
-// ALLOWED_DOMAINS before exposing the service. SSRF on the resolved IP is
-// still blocked at the dial layer (see internal/service/ssrf.go), but
-// auth/allowlist policy is the first line of defence.
 func warnOpenProcess(cfg *config.Config, log *slog.Logger) {
 	wildcard := false
 	for _, a := range cfg.Allowed {
