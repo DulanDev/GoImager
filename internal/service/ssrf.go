@@ -11,17 +11,8 @@ import (
 	"github.com/DulanDev/GoImager/internal/config"
 )
 
-// errBlockedIP is returned by the SSRF-aware dialer when the resolved
-// destination IP falls into a private/reserved range. The message is
-// intentionally generic so it never leaks the resolved address.
 var errBlockedIP = errors.New("destination IP is in a blocked private/reserved range")
 
-// blockedCIDRs enumerates networks /process must not reach even when the
-// host appears in ALLOWED_DOMAINS. Covers RFC 1918 private space, the
-// AWS/Azure/GCP link-local metadata endpoints (169.254.0.0/16), loopback,
-// "this" host (0.0.0.0/8), IPv6 loopback/ULA/link-local and unspecified.
-//
-// Order does not matter; net.ParseCIDR is cheap.
 var blockedCIDRs = func() []*net.IPNet {
 	specs := []string{
 		"10.0.0.0/8",
@@ -30,11 +21,11 @@ var blockedCIDRs = func() []*net.IPNet {
 		"169.254.0.0/16",
 		"127.0.0.0/8",
 		"0.0.0.0/8",
-		"100.64.0.0/10", // CGNAT
+		"100.64.0.0/10",
 		"::1/128",
-		"fc00::/7",  // IPv6 ULA
-		"fe80::/10", // link-local
-		"::/128",    // unspecified
+		"fc00::/7",
+		"fe80::/10",
+		"::/128",
 	}
 	out := make([]*net.IPNet, 0, len(specs))
 	for _, s := range specs {
@@ -45,8 +36,6 @@ var blockedCIDRs = func() []*net.IPNet {
 	return out
 }()
 
-// isBlockedIP reports whether ip falls in any blocked range. nil or
-// unicast public IPs return false.
 func isBlockedIP(ip net.IP) bool {
 	if ip == nil {
 		return false
@@ -62,13 +51,6 @@ func isBlockedIP(ip net.IP) bool {
 	return false
 }
 
-// safeDialContext rejects destinations that resolve (in whole or in part)
-// to a blocked private/reserved range. The check runs in the dialer's
-// ControlContext hook, which fires *after* the OS resolves the hostname but
-// *before* connect() — so an attacker-controlled DNS server that returns a
-// public IP on the first lookup and a metadata IP (169.254.169.254) on the
-// second cannot win (classic DNS-rebinding TOCTOU). Dialing the original
-// host (not the IP literal) preserves TLS SNI for virtual-hosted origins.
 func safeDialContext(ctx context.Context, network, addr string) (net.Conn, error) {
 	d := &net.Dialer{
 		Timeout: 10 * time.Second,
@@ -87,8 +69,6 @@ func safeDialContext(ctx context.Context, network, addr string) (net.Conn, error
 	return d.DialContext(ctx, network, addr)
 }
 
-// safeTransport returns an *http.Transport whose DialContext blocks
-// private/reserved destinations.
 func safeTransport() *http.Transport {
 	return &http.Transport{
 		DialContext:           safeDialContext,
@@ -101,12 +81,6 @@ func safeTransport() *http.Transport {
 	}
 }
 
-// NewSafeHTTPClient builds an *http.Client for outbound /process fetches.
-// It rejects private/reserved destinations (SSRF mitigation) and
-// re-applies the configured allowlist on every redirect so a 302 from an
-// allowed host cannot hop to an internal address.
-//
-// timeout <= 0 falls back to 20s.
 func NewSafeHTTPClient(cfg config.Config, timeout time.Duration) *http.Client {
 	if timeout <= 0 {
 		timeout = 20 * time.Second

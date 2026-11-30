@@ -16,6 +16,7 @@ go test ./...                     # run all tests
 go test ./internal/service -run TestResizeImageFit   # run a single test by name
 go test ./internal/service -coverprofile=coverage.out && go tool cover -func=coverage.out
 go vet ./...                      # lint
+go run ./cmd/commentlint          # comment ratchet (CI); -update lowers baseline, -list prints all
 docker compose up --build         # containerized run, bundles optimizer binaries
 ```
 
@@ -49,6 +50,14 @@ placeholder dirs — do not assume they hold code.
   adapter for mux `r.Use`).
 
 ## Conventions & gotchas
+
+- **No code comments.** Do not add any. A non-obvious decision goes in
+  `docs/adr/NNNN-*.md`. A shortcut gets a GitHub issue (security ones go
+  via `SECURITY.md`). Directives (`//go:embed`, `//nolint:…`) are allowed.
+  `cmd/commentlint` fails CI if a file exceeds its `.comment-baseline`
+  count. `/delete-comment` repeats the audit.
+- Design decisions: `docs/adr/` (embedding the spec and UI, the two auth
+  schemes, SSRF defences, the processing-time header).
 
 - Module path is **`github.com/DulanDev/GoImager`**. Imports are
   `github.com/DulanDev/GoImager/internal/...`. Renaming touches every file.

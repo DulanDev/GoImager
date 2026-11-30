@@ -15,8 +15,8 @@ type Server struct {
 	Cfg         config.Config
 	Log         *slog.Logger
 	HTTPClient  *http.Client
-	OpenAPIYAML []byte // embedded api/openapi.yaml; nil = openapi disabled
-	UIFS        fs.FS  // embedded api/ui subtree; nil = /docs 404
+	OpenAPIYAML []byte
+	UIFS        fs.FS
 }
 
 func New(cfg config.Config, log *slog.Logger, openapiYAML []byte, uiFS fs.FS) *Server {
@@ -47,11 +47,6 @@ func (s *Server) maxBytes() int64 {
 	return int64(s.Cfg.Server.MaxFileSizeMB) << 20
 }
 
-// parseMultipartForm wraps r.ParseMultipartForm with a clearer error
-// contract: oversize bodies return PAYLOAD_TOO_LARGE; anything else
-// (missing body, wrong Content-Type, bad boundary — e.g. a REST Client
-// GET that strips the body) returns INVALID_MULTIPART with the underlying
-// stdlib error so the caller can debug.
 func (s *Server) parseMultipartForm(w http.ResponseWriter, r *http.Request) bool {
 	if err := r.ParseMultipartForm(s.maxBytes()); err != nil {
 		msg := err.Error()

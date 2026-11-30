@@ -12,8 +12,6 @@ import (
 	"github.com/DulanDev/GoImager/internal/sign"
 )
 
-// signURL builds a /process URL signed exactly as the verifier expects,
-// using the shared internal/sign package for canonicalization + HMAC.
 func signURL(t *testing.T, key string, q url.Values) string {
 	t.Helper()
 	q.Set("exp", strconv.FormatInt(time.Now().Add(time.Hour).Unix(), 10))
@@ -120,15 +118,13 @@ func TestSignApprovesAnyOfMultipleKeys(t *testing.T) {
 
 func TestSignRejectsTamperedParam(t *testing.T) {
 	key := "k"
-	// Sign an honest URL, then mutate one param value; the original sig must
-	// no longer match the recomputed canonical query.
 	signed := signURL(t, key, url.Values{"src": {"x"}, "w": {"800"}})
 	parsed, err := url.Parse(signed)
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
 	q := parsed.Query()
-	q.Set("w", "801") // change a param, keep stale sig/exp
+	q.Set("w", "801")
 	tampered := "/process?" + q.Encode()
 
 	h := VerifySign([]string{key}, okHandler())

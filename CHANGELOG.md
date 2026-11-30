@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Removed every code comment (65 groups). Non-obvious decisions now live
+  in `docs/adr/` (ADR-0001 to ADR-0005). Shortcuts that comments had
+  covered are tracked as issues #4 to #7.
+- `cmd/commentlint` comment ratchet runs in CI against
+  `.comment-baseline`.
+
 ## [1.2.0] - 2026-08-07
 
 ### Security

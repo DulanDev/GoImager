@@ -29,7 +29,7 @@ func TestRateLimiterAllowsUnderLimit(t *testing.T) {
 
 func TestRateLimiterDisabledOnZero(t *testing.T) {
 	rl := NewRateLimiter(0, 0)
-	if rl.rate != 0 {
+	if rl.tokensPerSec != 0 {
 		t.Fatal("rate should be 0 when disabled")
 	}
 	for i := 0; i < 50; i++ {
@@ -53,7 +53,7 @@ func TestRateLimiterHealthBypass(t *testing.T) {
 
 func TestRateLimiterRPM(t *testing.T) {
 	rl := NewRateLimiter(0, 1)
-	if rl.rate <= 0 {
+	if rl.tokensPerSec <= 0 {
 		t.Fatal("rpm mode should set rate")
 	}
 }
