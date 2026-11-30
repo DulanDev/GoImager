@@ -15,6 +15,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `cmd/commentlint` comment ratchet runs in CI against
   `.comment-baseline`.
 
+### Fixed
+
+- `ALLOWED_DOMAINS` is parsed the same way from env vars and YAML (#4).
+  Entries are trimmed and empty entries dropped. A value with no entries
+  left (`""`, `","`) leaves the setting unchanged. An explicit YAML list
+  is kept even when empty, so `allowed_domains: []` still blocks every
+  `src`.
+- Removed the unused `RateLimiter.RateFromHeaders` and `AllowHTTP` (#5).
+- The auth route test now runs through the real `AuthAdapter` (#6).
+- The OpenAPI JSON test checks the decoded document, not a substring (#7).
+
 ## [1.2.0] - 2026-08-07
 
 ### Security
