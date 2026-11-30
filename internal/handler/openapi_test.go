@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -40,7 +41,6 @@ func TestOpenAPI_JSONView(t *testing.T) {
 	srv := &Server{OpenAPIYAML: []byte(sampleSpec)}
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/openapi.json", nil)
-	req.Header.Set("Accept", "application/json")
 	srv.OpenAPI(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("got %d", rec.Code)
@@ -48,10 +48,12 @@ func TestOpenAPI_JSONView(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
 		t.Errorf("Content-Type = %q, want application/json*", ct)
 	}
-	if !strings.Contains(rec.Body.String(), `"openapi":"3.0.3"`) {
-		if !strings.Contains(rec.Body.String(), `"openapi"`) {
-			t.Errorf("JSON body missing expected key; got %q", rec.Body.String())
-		}
+	var doc map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &doc); err != nil {
+		t.Fatalf("decode OpenAPI JSON: %v", err)
+	}
+	if got := doc["openapi"]; got != "3.0.3" {
+		t.Errorf("openapi version = %v (%T), want the string 3.0.3", got, got)
 	}
 }
 

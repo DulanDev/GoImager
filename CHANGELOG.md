@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   covered are tracked as issues #4 to #7.
 - `cmd/commentlint` comment ratchet runs in CI against
   `.comment-baseline`.
+- The OpenAPI JSON test now checks the exact version and the URL suffix independently of the Accept header.
 
 ## [1.2.0] - 2026-08-07
 
