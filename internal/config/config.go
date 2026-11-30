@@ -26,26 +26,28 @@ type allowedDomains []string
 func (a *allowedDomains) UnmarshalYAML(value *yaml.Node) error {
 	var single string
 	if err := value.Decode(&single); err == nil {
-		*a = parseAllowedDomains(single)
+		if list, ok := parseAllowedDomains(single); ok {
+			*a = list
+		}
 		return nil
 	}
 	var list []string
 	if err := value.Decode(&list); err != nil {
 		return err
 	}
-	*a = list
+	*a = cleanDomains(list)
 	return nil
 }
 
-func parseAllowedDomains(s string) []string {
-	s = strings.TrimSpace(s)
-	if s == "" || s == "*" {
-		return []string{"*"}
-	}
-	parts := strings.Split(s, ",")
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		if t := strings.TrimSpace(p); t != "" {
+func parseAllowedDomains(s string) ([]string, bool) {
+	list := cleanDomains(strings.Split(s, ","))
+	return list, len(list) > 0
+}
+
+func cleanDomains(in []string) []string {
+	out := make([]string, 0, len(in))
+	for _, d := range in {
+		if t := strings.TrimSpace(d); t != "" {
 			out = append(out, t)
 		}
 	}
@@ -158,13 +160,8 @@ func applyEnv(c *Config) {
 	envStr("OPTIMIZER_CWEBP_PATH", &c.Optimizer.CwebpPath)
 	envStr("OPTIMIZER_AVIF_PATH", &c.Optimizer.AvifPath)
 	if v, ok := os.LookupEnv("ALLOWED_DOMAINS"); ok {
-		if v == "*" {
-			c.Allowed = []string{"*"}
-		} else if v != "" {
-			c.Allowed = strings.Split(v, ",")
-			for i := range c.Allowed {
-				c.Allowed[i] = strings.TrimSpace(c.Allowed[i])
-			}
+		if list, ok := parseAllowedDomains(v); ok {
+			c.Allowed = list
 		}
 	}
 }
