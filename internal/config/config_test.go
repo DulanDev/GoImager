@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"gopkg.in/yaml.v3"
@@ -118,5 +119,55 @@ func TestEnvOverrides(t *testing.T) {
 	}
 	if len(cfg.Allowed) != 2 || cfg.Allowed[0] != "a.com" {
 		t.Errorf("allowed = %v", cfg.Allowed)
+	}
+}
+
+func TestAllowedDomainsEnvAndYAMLAgree(t *testing.T) {
+	cases := []struct {
+		in   string
+		want []string
+	}{
+		{"", []string{"*"}},
+		{"*", []string{"*"}},
+		{" * ", []string{"*"}},
+		{"a.com", []string{"a.com"}},
+		{"a.com,,b.com", []string{"a.com", "b.com"}},
+		{" a.com , b.com ", []string{"a.com", "b.com"}},
+		{",", []string{"*"}},
+	}
+	for _, c := range cases {
+		t.Run(c.in, func(t *testing.T) {
+			fromYAML := defaults()
+			if err := yaml.Unmarshal([]byte("allowed_domains: \""+c.in+"\"\n"), &fromYAML); err != nil {
+				t.Fatalf("yaml: %v", err)
+			}
+			t.Setenv("ALLOWED_DOMAINS", c.in)
+			fromEnv := defaults()
+			applyEnv(&fromEnv)
+			if got := []string(fromYAML.Allowed); !reflect.DeepEqual(got, c.want) {
+				t.Errorf("yaml %q = %q, want %q", c.in, got, c.want)
+			}
+			if got := []string(fromEnv.Allowed); !reflect.DeepEqual(got, c.want) {
+				t.Errorf("env %q = %q, want %q", c.in, got, c.want)
+			}
+		})
+	}
+}
+
+func TestYamlAllowedDomainsListTrimsAndKeepsEmpty(t *testing.T) {
+	cfg := defaults()
+	if err := yaml.Unmarshal([]byte("allowed_domains: [\" a.com \", \"\", \"b.com\"]\n"), &cfg); err != nil {
+		t.Fatalf("yaml: %v", err)
+	}
+	if got := []string(cfg.Allowed); !reflect.DeepEqual(got, []string{"a.com", "b.com"}) {
+		t.Errorf("list = %q, want [a.com b.com]", got)
+	}
+
+	cfg = defaults()
+	if err := yaml.Unmarshal([]byte("allowed_domains: []\n"), &cfg); err != nil {
+		t.Fatalf("yaml: %v", err)
+	}
+	if len(cfg.Allowed) != 0 {
+		t.Errorf("explicit empty list must block everything, got %q", []string(cfg.Allowed))
 	}
 }

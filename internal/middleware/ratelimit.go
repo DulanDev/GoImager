@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net"
 	"net/http"
-	"strconv"
 	"sync"
 	"time"
 )
@@ -63,17 +62,13 @@ func (rl *RateLimiter) Allow(ip string) bool {
 	return false
 }
 
-func (rl *RateLimiter) AllowHTTP(w http.ResponseWriter, r *http.Request) bool {
-	return rl.Allow(clientIP(r))
-}
-
 func (rl *RateLimiter) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/health" {
 			next.ServeHTTP(w, r)
 			return
 		}
-		if !rl.AllowHTTP(w, r) {
+		if !rl.Allow(clientIP(r)) {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Retry-After", "1")
 			w.WriteHeader(http.StatusTooManyRequests)
@@ -129,8 +124,4 @@ func min64(a, b float64) float64 {
 		return a
 	}
 	return b
-}
-
-func (rl *RateLimiter) RateFromHeaders() string {
-	return strconv.FormatFloat(rl.tokensPerSec, 'f', 2, 64)
 }

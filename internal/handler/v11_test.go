@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/DulanDev/GoImager/internal/config"
+	"github.com/DulanDev/GoImager/internal/middleware"
 	"github.com/gorilla/mux"
 )
 
@@ -109,20 +110,33 @@ func TestProcessHandlerDomainBlocked(t *testing.T) {
 func TestAuthMiddlewareBlocksRoute(t *testing.T) {
 	srv := newTestServer(config.Config{Auth: config.Auth{APIKey: "k"}})
 	r := mux.NewRouter()
-	r.Use(func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-			if h := req.Header.Get("Authorization"); h != "Bearer k" {
-				w.WriteHeader(http.StatusUnauthorized)
-				return
-			}
-			next.ServeHTTP(w, req)
-		})
-	})
+	r.Use(middleware.AuthAdapter(srv.Cfg.Auth.APIKey))
 	r.HandleFunc("/info", srv.Info).Methods("POST")
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/info", nil)
-	r.ServeHTTP(rec, req)
-	if rec.Code != http.StatusUnauthorized {
-		t.Errorf("want 401, got %d", rec.Code)
+
+	cases := []struct {
+		name   string
+		header string
+		status int
+		code   string
+	}{
+		{"no header", "", http.StatusUnauthorized, "UNAUTHORIZED"},
+		{"wrong key", "Bearer wrong", http.StatusUnauthorized, "UNAUTHORIZED"},
+		{"right key reaches handler", "Bearer k", http.StatusBadRequest, "INVALID_MULTIPART"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			req := httptest.NewRequest(http.MethodPost, "/info", nil)
+			if c.header != "" {
+				req.Header.Set("Authorization", c.header)
+			}
+			r.ServeHTTP(rec, req)
+			if rec.Code != c.status {
+				t.Errorf("status = %d, want %d (body %s)", rec.Code, c.status, rec.Body.String())
+			}
+			if !strings.Contains(rec.Body.String(), c.code) {
+				t.Errorf("body = %s, want code %s", rec.Body.String(), c.code)
+			}
+		})
 	}
 }
