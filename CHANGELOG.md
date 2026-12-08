@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `/optimize` with no `format` returns the same format as the upload, as
+  documented, instead of always returning JPEG. A transparent PNG stays a
+  PNG and keeps its alpha. An explicit `format` still overrides (#15).
 - A missing WebP or AVIF encoder (`cwebp` / `avifenc` path empty or not
   on `PATH`) no longer fails the request. `/resize`, `/convert`,
   `/thumbnail` and `/process` now return a JPEG, as `/optimize` already

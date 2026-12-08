@@ -33,10 +33,6 @@ func writePPM(img image.Image) []byte {
 }
 
 func Optimize(src io.Reader, format string, quality int, stripExif bool, cfg config.Optimizer) (*OptimizeResult, error) {
-	fmtArg, err := NormalizeFormat(format)
-	if err != nil {
-		return nil, &ErrInvalid{Code: "INVALID_FORMAT", Message: err.Error()}
-	}
 	quality = clampQuality(quality)
 
 	img, inFormat, err := Decode(src)
@@ -45,7 +41,10 @@ func Optimize(src io.Reader, format string, quality int, stripExif bool, cfg con
 	}
 	_ = stripExif
 
-	outFormat := fmtArg
+	outFormat, err := outputFormat(format, inFormat)
+	if err != nil {
+		return nil, err
+	}
 
 	switch outFormat {
 	case "png":
