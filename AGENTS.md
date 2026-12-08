@@ -26,15 +26,17 @@ placeholder dirs — do not assume they hold code.
 ## Architecture
 
 - `cmd/server/main.go` — only entrypoint; loads config via `config.Load()`,
-  builds the `slog` logger, wires routes through `middleware.RequestLogger`,
+  builds the `slog` logger, gets its handler from `handler.NewRouter`,
   warns about missing optimizer tools.
 - `internal/config/config.go` — layered config: code defaults → optional YAML
   (`./goimager.yaml`, `~/.goimager.yaml`, `/etc/goimager/config.yaml`) → env
   vars (highest priority). `.env` optionally loaded for local dev via
   `godotenv`, never fatal when absent.
 - `internal/handler/` — handlers on `*Server`. `server.go` holds config + log +
-  shared `writeError`. Endpoints: `health.go`(GET /health, constant Version),
-  `info.go`(POST /info), `resize.go`, `convert.go`, `optimize.go`.
+  shared `writeError`. `router.go` has `NewRouter(*Server, config.Config)`,
+  which builds every route and the full middleware chain. Endpoints:
+  `health.go`(GET /health, constant Version), `info.go`(POST /info),
+  `resize.go`, `convert.go`, `optimize.go`.
   All errors return structured JSON `{ "error", "code" }`.
 - `internal/service/imageprocessor.go` — `ResizeImage` (modes fit/fill/stretch,
   dims validated, 0=auto, format passthrough when blank), `ConvertImage`,
@@ -76,16 +78,30 @@ placeholder dirs — do not assume they hold code.
 When you add, remove, or change a route (path, method, request/response
 shape, auth), update **all** of these in the same changeset:
 
-1. **Route registration** — `cmd/server/main.go` (the `HandleFunc` calls).
+1. **Route registration** — `NewRouter` in `internal/handler/router.go`
+   (the `HandleFunc` calls). Handler tests drive requests through
+   `NewRouter`, so they never register routes themselves.
 2. **OpenAPI spec** — `api/openapi.yaml` (path, schema, security). The
    Swagger UI (`/docs`) serves from this file.
 3. **REST Client examples** — `api.http` request blocks.
 4. **`README.md`** — API reference section and any prose that names the
    endpoint (e.g. the auth table).
-5. **`internal/handler/*_test.go`** — any route registration that mirrors
-   `main.go` (e.g. `v11_test.go`).
-6. **`AGENTS.md`** — the handler summary line and any endpoint lists.
+5. **`AGENTS.md`** — the handler summary line and any endpoint lists.
 
 To find every mention before editing, grep the changed path across the
 repo (e.g. `/info`) in `*.go`, `*.yaml`, `*.yml`, `*.md`, `*.http`,
 `*.json`. Do not assume a path is mentioned only once.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in GitHub Issues for DulanDev/GoImager, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.

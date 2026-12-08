@@ -21,3 +21,6 @@ goimager.yaml
 *.bak
 .idea/
 .vscode/
+# local planning docs
+/plans
+/specs

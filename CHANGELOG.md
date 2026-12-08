@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   covered are tracked as issues #4 to #7.
 - `cmd/commentlint` comment ratchet runs in CI against
   `.comment-baseline`.
+- Routes and the middleware chain are built by `handler.NewRouter`. The
+  server and the handler tests both use it, so tests send requests through
+  the real router and middleware (#13).
 
 ### Fixed
 

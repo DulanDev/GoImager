@@ -12,8 +12,6 @@ import (
 	"testing"
 
 	"github.com/DulanDev/GoImager/internal/config"
-	"github.com/DulanDev/GoImager/internal/middleware"
-	"github.com/gorilla/mux"
 )
 
 func newTestServer(cfg config.Config) *Server {
@@ -70,7 +68,7 @@ func TestThumbnailHandler(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/thumbnail", body)
 	req.Header.Set("Content-Type", ct)
 	rec := httptest.NewRecorder()
-	srv.Thumbnail(rec, req)
+	NewRouter(srv, srv.Cfg).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("code = %d, body = %s", rec.Code, rec.Body.String())
 	}
@@ -98,7 +96,7 @@ func TestProcessHandlerDomainBlocked(t *testing.T) {
 	srv := newTestServer(config.Config{Allowed: []string{"allowed.com"}})
 	req := httptest.NewRequest(http.MethodGet, "/process?src=https://evil.com/x.png", nil)
 	rec := httptest.NewRecorder()
-	srv.Process(rec, req)
+	NewRouter(srv, srv.Cfg).ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("want 400, got %d", rec.Code)
 	}
@@ -109,9 +107,7 @@ func TestProcessHandlerDomainBlocked(t *testing.T) {
 
 func TestAuthMiddlewareBlocksRoute(t *testing.T) {
 	srv := newTestServer(config.Config{Auth: config.Auth{APIKey: "k"}})
-	r := mux.NewRouter()
-	r.Use(middleware.AuthAdapter(srv.Cfg.Auth.APIKey))
-	r.HandleFunc("/info", srv.Info).Methods("POST")
+	r := NewRouter(srv, srv.Cfg)
 
 	cases := []struct {
 		name   string
