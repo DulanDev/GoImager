@@ -123,6 +123,13 @@ All non-binary errors return structured JSON:
 { "error": "description of what went wrong", "code": "INVALID_DIMENSIONS" }
 ```
 
+**Missing encoders.** WebP output needs `cwebp` and AVIF output needs
+`avifenc`. If the encoder for a requested (or defaulted) `webp` or `avif`
+output is missing, because its path is empty or doesn't resolve on `PATH`,
+every image endpoint returns a JPEG with `Content-Type: image/jpeg` instead
+of an error. An encoder that is found but fails is a `500`, except on
+`/optimize`, which falls back to JPEG.
+
 ### `GET /health`
 
 ```json
@@ -150,14 +157,14 @@ All non-binary errors return structured JSON:
 
 ### `POST /resize`
 
-| Field     | Type    | Required | Description                             |
-| --------- | ------- | -------- | --------------------------------------- |
-| `image`   | file    | yes      | Image to resize                         |
-| `width`   | integer | yes\*    | Target width in pixels. 0 = auto-scale  |
-| `height`  | integer | yes\*    | Target height in pixels. 0 = auto-scale |
-| `mode`    | string  | no       | `fit` (default), `fill`, `stretch`      |
-| `format`  | string  | no       | Output: `jpeg`, `png`, `webp`, `gif`    |
-| `quality` | integer | no       | Compression quality 1–100 (default: 85) |
+| Field     | Type    | Required | Description                                                                 |
+| --------- | ------- | -------- | --------------------------------------------------------------------------- |
+| `image`   | file    | yes      | Image to resize                                                             |
+| `width`   | integer | yes\*    | Target width in pixels. 0 = auto-scale                                      |
+| `height`  | integer | yes\*    | Target height in pixels. 0 = auto-scale                                     |
+| `mode`    | string  | no       | `fit` (default), `fill`, `stretch`                                          |
+| `format`  | string  | no       | Output: `jpeg`, `png`, `webp`, `gif` (`webp` is JPEG if `cwebp` is missing) |
+| `quality` | integer | no       | Compression quality 1–100 (default: 85)                                     |
 
 \*At least one of `width` / `height` must be non-zero. When `format` is omitted
 the input format is preserved.
@@ -166,11 +173,11 @@ Returns the transformed image binary with the matching `Content-Type`.
 
 ### `POST /convert`
 
-| Field     | Type    | Required | Description                                  |
-| --------- | ------- | -------- | -------------------------------------------- |
-| `image`   | file    | yes      | Image to convert                             |
-| `format`  | string  | yes      | Target: `jpeg`, `png`, `webp`, `gif`, `avif` |
-| `quality` | integer | no       | Compression quality 1–100 (default: 85)      |
+| Field     | Type    | Required | Description                                                                                       |
+| --------- | ------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `image`   | file    | yes      | Image to convert                                                                                  |
+| `format`  | string  | yes      | Target: `jpeg`, `png`, `webp`, `gif`, `avif` (`webp`/`avif` are JPEG if their encoder is missing) |
+| `quality` | integer | no       | Compression quality 1–100 (default: 85)                                                           |
 
 ### `POST /optimize`
 
@@ -192,27 +199,28 @@ Headers: `X-Original-Size`, `X-Optimized-Size`, `X-Reduction-Percent`.
 | WebP         | `cwebp`                             |
 | GIF / other  | Go decode + re-encode fallback      |
 
-All paths strip EXIF on decode.
+All paths strip EXIF on decode. A `webp` or `avif` output whose encoder is
+missing or fails comes back as a JPEG.
 
 ### `GET /process` _(v1.1)_
 
 URL-parameter API. Fetches a remote `src` image and returns the transformed
 binary, ready for direct use in `<img src="...">`.
 
-| Param    | Type    | Description                                                                    |
-| -------- | ------- | ------------------------------------------------------------------------------ |
-| `src`    | string  | URL of the source image (URL-encoded)                                          |
-| `w`      | integer | Target width                                                                   |
-| `h`      | integer | Target height                                                                  |
-| `mode`   | string  | `fit` (default), `fill`, `stretch`                                             |
-| `format` | string  | `jpeg`, `png`, `webp`, `avif`                                                  |
-| `q`      | integer | Quality 1–100                                                                  |
-| `blur`   | float   | Gaussian blur radius (e.g. `1.5`)                                              |
-| `sharp`  | float   | Sharpen sigma (e.g. `1.0`)                                                     |
-| `rotate` | integer | `90`, `180`, `270`                                                             |
-| `flip`   | string  | `h` (horizontal) or `v` (vertical)                                             |
-| `exp`    | integer | _(signed mode)_ Expiry as Unix timestamp. Required when `SIGNING_KEY` is set.  |
-| `sig`    | string  | _(signed mode)_ HMAC-SHA256 hex signature. Required when `SIGNING_KEY` is set. |
+| Param    | Type    | Description                                                                        |
+| -------- | ------- | ---------------------------------------------------------------------------------- |
+| `src`    | string  | URL of the source image (URL-encoded)                                              |
+| `w`      | integer | Target width                                                                       |
+| `h`      | integer | Target height                                                                      |
+| `mode`   | string  | `fit` (default), `fill`, `stretch`                                                 |
+| `format` | string  | `jpeg`, `png`, `webp`, `avif` (`webp`/`avif` are JPEG if their encoder is missing) |
+| `q`      | integer | Quality 1–100                                                                      |
+| `blur`   | float   | Gaussian blur radius (e.g. `1.5`)                                                  |
+| `sharp`  | float   | Sharpen sigma (e.g. `1.0`)                                                         |
+| `rotate` | integer | `90`, `180`, `270`                                                                 |
+| `flip`   | string  | `h` (horizontal) or `v` (vertical)                                                 |
+| `exp`    | integer | _(signed mode)_ Expiry as Unix timestamp. Required when `SIGNING_KEY` is set.      |
+| `sig`    | string  | _(signed mode)_ HMAC-SHA256 hex signature. Required when `SIGNING_KEY` is set.     |
 
 Example (unsigned, dev only — `SIGNING_KEY` unset):
 
@@ -235,13 +243,13 @@ expired → `410 Gone`, bad/missing signature → `401`. See
 
 Fixed-size center-crop thumbnail.
 
-| Field     | Type    | Required | Description                     |
-| --------- | ------- | -------- | ------------------------------- |
-| `image`   | file    | yes      | Source image                    |
-| `width`   | integer | yes      | Thumbnail width                 |
-| `height`  | integer | yes      | Thumbnail height                |
-| `format`  | string  | no       | Output format (default: `webp`) |
-| `quality` | integer | no       | Quality 1–100 (default: 85)     |
+| Field     | Type    | Required | Description                                                 |
+| --------- | ------- | -------- | ----------------------------------------------------------- |
+| `image`   | file    | yes      | Source image                                                |
+| `width`   | integer | yes      | Thumbnail width                                             |
+| `height`  | integer | yes      | Thumbnail height                                            |
+| `format`  | string  | no       | Output format (default: `webp`; JPEG if `cwebp` is missing) |
+| `quality` | integer | no       | Quality 1–100 (default: 85)                                 |
 
 ## Authentication
 
@@ -392,8 +400,8 @@ YAML is searched in order: `./goimager.yaml`, `$HOME/.goimager.yaml`,
 | `LOG_FORMAT`              | `json`     | `json` or `text`                                                                                                 |
 | `OPTIMIZER_PNGQUANT_PATH` | `pngquant` | Path to `pngquant` binary (empty = skip)                                                                         |
 | `OPTIMIZER_MOZJPEG_PATH`  | `cjpeg`    | Path to `mozjpeg` `cjpeg` binary (empty = skip)                                                                  |
-| `OPTIMIZER_CWEBP_PATH`    | `cwebp`    | Path to `cwebp` binary (empty = skip)                                                                            |
-| `OPTIMIZER_AVIF_PATH`     | `avifenc`  | Path to `avifenc` binary (empty = skip AVIF)                                                                     |
+| `OPTIMIZER_CWEBP_PATH`    | `cwebp`    | Path to `cwebp` binary (empty = WebP output falls back to JPEG)                                                  |
+| `OPTIMIZER_AVIF_PATH`     | `avifenc`  | Path to `avifenc` binary (empty = AVIF output falls back to JPEG)                                                |
 
 ## Development
 

@@ -40,11 +40,12 @@ placeholder dirs — do not assume they hold code.
   All errors return structured JSON `{ "error", "code" }`.
 - `internal/service/imageprocessor.go` — `ResizeImage` (modes fit/fill/stretch,
   dims validated, 0=auto, format passthrough when blank), `ConvertImage`,
-  `Encode` (jpeg/png/gif via stdlib; webp via `cwebp` CLI), `Decode` (webp input
+  `Encode` (jpeg/png/gif via stdlib; webp via `cwebp`, avif via `avifenc`,
+  JPEG when that tool is missing), `Decode` (webp input
   registered via `golang.org/x/image/webp` blank import).
 - `internal/service/optimizer.go` — `Optimize` dispatch: pngquant on PNG,
-  mozjpeg `cjpeg` on JPEG (via PPM intermediate), `cwebp` on WebP; Go re-encode
-  fallback when a tool/CLI is missing. `_ = stripExif` — EXIF is dropped by
+  mozjpeg `cjpeg` on JPEG (via PPM intermediate), webp/avif through `Encode`; Go
+  re-encode fallback when a tool/CLI is missing or fails. `_ = stripExif` — EXIF is dropped by
   `image.Decode` automatically.
 - `internal/service/metadata.go` — `InfoFromReader`; minimal inline TIFF/EXIF
   parser (no external EXIF dep) for Make/Model, DateTime(/Original) and GPS.
@@ -67,8 +68,11 @@ placeholder dirs — do not assume they hold code.
 - Multipart limit comes from `config.Server.MaxFileSizeMB` (default 20 MB).
 - `MAX_DIMENSION` env/default `10000`; service also caps at internal
   `MaxDimCap = 100000` to reject oversized source images.
-- WebP output requires `cwebp` on PATH (bundled in the Docker image). Without
-  it, resize/convert/optimize with `format=webp` falls back to JPEG.
+- WebP output requires `cwebp` and AVIF output `avifenc` on PATH (bundled in
+  the Docker image). Without the tool (empty path or not on PATH), every
+  image endpoint (resize/convert/thumbnail/process/optimize) returns a JPEG
+  instead. A tool that is found but fails is a 500, except on `/optimize`,
+  which falls back to JPEG.
 - `Optimizer` config CLI paths default to `pngquant` / `cjpeg` / `cwebp` /
   `avifenc`. Missing tools downgrade optimization but never crash the service.
 - User-facing docs: `README.md` — API reference, quick start, config table.

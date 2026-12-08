@@ -149,7 +149,9 @@ paths:
         Per-format compression strategy: `pngquant` on PNG, `mozjpeg` `cjpeg`
         on JPEG, `cwebp` on WebP, Go re-encode fallback otherwise. All paths
         strip EXIF on decode. External binaries are bundled in the Docker
-        image; missing tools downgrade optimization but never crash.
+        image; missing tools downgrade optimization but never crash. A
+        `webp` or `avif` output whose encoder is missing or fails is returned
+        as JPEG (`Content-Type: image/jpeg`).
       security:
         - bearerAuth: []
       requestBody:
@@ -340,7 +342,10 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Info" }
     ImageBinary:
-      description: Transformed image binary.
+      description: |
+        Transformed image binary. When the encoder for a requested (or, on
+        `/thumbnail`, defaulted) `webp` or `avif` output is not installed,
+        the image is returned as JPEG with `Content-Type: image/jpeg`.
       content:
         image/jpeg: { schema: { type: string, format: binary } }
         image/png: { schema: { type: string, format: binary } }

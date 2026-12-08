@@ -157,8 +157,14 @@ func Encode(img image.Image, format string, quality int, cfg config.Optimizer) (
 			return nil, "", err
 		}
 	case "webp":
+		if !toolExists(cfg.CwebpPath) {
+			return Encode(img, "jpeg", quality, cfg)
+		}
 		return encodeWebp(img, quality, cfg)
 	case "avif":
+		if !toolExists(cfg.AvifPath) {
+			return Encode(img, "jpeg", quality, cfg)
+		}
 		return encodeAvif(img, quality, cfg)
 	default:
 		return nil, "", fmt.Errorf("%w: %s", ErrUnsupportedFormat, format)
@@ -167,9 +173,6 @@ func Encode(img image.Image, format string, quality int, cfg config.Optimizer) (
 }
 
 func encodeWebp(img image.Image, quality int, cfg config.Optimizer) ([]byte, string, error) {
-	if cfg.CwebpPath == "" {
-		return nil, "", &ErrInvalid{Code: "WEBP_UNAVAILABLE", Message: "cwebp not configured"}
-	}
 	pngBuf := new(bytes.Buffer)
 	if err := png.Encode(pngBuf, img); err != nil {
 		return nil, "", err
@@ -186,9 +189,6 @@ func encodeWebp(img image.Image, quality int, cfg config.Optimizer) ([]byte, str
 }
 
 func encodeAvif(img image.Image, quality int, cfg config.Optimizer) ([]byte, string, error) {
-	if cfg.AvifPath == "" {
-		return nil, "", &ErrInvalid{Code: "AVIF_UNAVAILABLE", Message: "avifenc not configured"}
-	}
 	inFile, err := os.CreateTemp("", "goimager-avif-*.png")
 	if err != nil {
 		return nil, "", err
