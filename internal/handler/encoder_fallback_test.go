@@ -5,7 +5,6 @@ import (
 	"image/jpeg"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os/exec"
 	"testing"
 
@@ -37,26 +36,11 @@ func postMultipart(t *testing.T, srv *Server, path string, fields map[string]str
 
 func requestProcessFromStubOrigin(t *testing.T, srv *Server, format string) *httptest.ResponseRecorder {
 	t.Helper()
-	src := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "image/png")
-		_, _ = w.Write(rawPNGBytes(t, 40, 40))
-	}))
-	t.Cleanup(src.Close)
-	u, err := url.Parse(src.URL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	srv.Cfg.Allowed = []string{u.Hostname()}
-	srv.Cfg.Server.MaxFileSizeMB = 20
-	srv.HTTPClient = &http.Client{}
-	target := "/process?w=20&h=20&src=" + url.QueryEscape(src.URL)
+	query := "w=20&h=20"
 	if format != "" {
-		target += "&format=" + format
+		query += "&format=" + format
 	}
-	req := httptest.NewRequest(http.MethodGet, target, nil)
-	rec := httptest.NewRecorder()
-	NewRouter(srv, srv.Cfg).ServeHTTP(rec, req)
-	return rec
+	return getProcess(t, srv, serveSource(t, rawPNGBytes(t, 40, 40)), query)
 }
 
 func requestEndpoint(t *testing.T, srv *Server, endpoint, format string) *httptest.ResponseRecorder {

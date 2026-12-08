@@ -7,6 +7,8 @@ import (
 	"github.com/DulanDev/GoImager/internal/service"
 )
 
+const optimizeDefaultQuality = 80
+
 func (s *Server) Optimize(w http.ResponseWriter, r *http.Request) {
 	if !s.parseMultipartForm(w, r) {
 		return
@@ -21,14 +23,9 @@ func (s *Server) Optimize(w http.ResponseWriter, r *http.Request) {
 
 	originalSize := header.Size
 
-	quality := 80
-	if q := r.FormValue("quality"); q != "" {
-		if n, err := strconv.Atoi(q); err == nil {
-			quality = n
-		} else {
-			writeError(w, http.StatusBadRequest, "INVALID_QUALITY", "quality must be an integer 1-100")
-			return
-		}
+	quality, ok := formQuality(w, r, optimizeDefaultQuality)
+	if !ok {
+		return
 	}
 
 	stripExif := true

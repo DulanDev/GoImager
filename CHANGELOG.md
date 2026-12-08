@@ -20,6 +20,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `GET /process` applies the upload endpoints' quality and size rules
+  (#16). An absent or out-of-range `q` uses `DEFAULT_QUALITY` (85 if that
+  is outside 1–100) instead of reaching the encoders and failing with a
+  500. The source fetch is limited to `MAX_FILE_SIZE_MB` (20 MB when zero
+  or negative), and a larger source returns `400 SRC_TOO_LARGE` instead of
+  being truncated into `INVALID_IMAGE`. On the upload endpoints an
+  out-of-range `quality` now also falls back to the endpoint's default
+  rather than a fixed 85.
 - A missing WebP or AVIF encoder (`cwebp` / `avifenc` path empty or not
   on `PATH`) no longer fails the request. `/resize`, `/convert`,
   `/thumbnail` and `/process` now return a JPEG, as `/optimize` already

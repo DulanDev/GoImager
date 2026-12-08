@@ -32,14 +32,9 @@ func (s *Server) Resize(w http.ResponseWriter, r *http.Request) {
 
 	mode := r.FormValue("mode")
 	format := r.FormValue("format")
-	quality := s.defaultQuality()
-	if q := r.FormValue("quality"); q != "" {
-		if n, err := strconv.Atoi(q); err == nil {
-			quality = n
-		} else {
-			writeError(w, http.StatusBadRequest, "INVALID_QUALITY", "quality must be an integer 1-100")
-			return
-		}
+	quality, ok := formQuality(w, r, s.Cfg.Quality.Default)
+	if !ok {
+		return
 	}
 
 	out, ct, err := service.ResizeImage(file, width, height, mode, format, quality, s.optimizerCfg())
