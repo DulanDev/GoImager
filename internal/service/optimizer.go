@@ -77,14 +77,12 @@ func Optimize(src io.Reader, format string, quality int, stripExif bool, cfg con
 		}
 		return fallbackJPEG(img, quality, inFormat)
 
-	case "webp":
-		if cfg.CwebpPath != "" && toolExists(cfg.CwebpPath) {
-			out, ct, err := Encode(img, "webp", quality, cfg)
-			if err == nil {
-				return &OptimizeResult{Bytes: out, ContentType: ct}, nil
-			}
+	case "webp", "avif":
+		out, ct, err := Encode(img, outFormat, quality, cfg)
+		if err != nil {
+			return fallbackJPEG(img, quality, inFormat)
 		}
-		return fallbackJPEG(img, quality, inFormat)
+		return &OptimizeResult{Bytes: out, ContentType: ct}, nil
 
 	case "gif":
 		data, ct, err := Encode(img, "gif", quality, cfg)
@@ -92,15 +90,6 @@ func Optimize(src io.Reader, format string, quality int, stripExif bool, cfg con
 			return nil, err
 		}
 		return &OptimizeResult{Bytes: data, ContentType: ct}, nil
-
-	case "avif":
-		if cfg.AvifPath != "" && toolExists(cfg.AvifPath) {
-			out, ct, err := Encode(img, "avif", quality, cfg)
-			if err == nil {
-				return &OptimizeResult{Bytes: out, ContentType: ct}, nil
-			}
-		}
-		return fallbackJPEG(img, quality, inFormat)
 	}
 	return nil, fmt.Errorf("optimize: unreachable format %q", outFormat)
 }

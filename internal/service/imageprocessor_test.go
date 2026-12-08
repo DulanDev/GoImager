@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"image"
+	"image/jpeg"
 	"image/png"
 	"os/exec"
 	"strings"
@@ -120,9 +121,15 @@ func TestConvertUnsupported(t *testing.T) {
 
 func TestEncodeWebpFallback(t *testing.T) {
 	cfg := config.Optimizer{CwebpPath: "/no/such/cwebp"}
-	_, _, err := Encode(image.NewRGBA(image.Rect(0, 0, 8, 8)), "webp", 80, cfg)
-	if err == nil {
-		t.Fatal("expected error when cwebp missing")
+	out, ct, err := Encode(image.NewRGBA(image.Rect(0, 0, 8, 8)), "webp", 80, cfg)
+	if err != nil {
+		t.Fatalf("encode webp without cwebp: %v", err)
+	}
+	if ct != "image/jpeg" {
+		t.Errorf("ct = %s, want image/jpeg", ct)
+	}
+	if _, err := jpeg.Decode(bytes.NewReader(out)); err != nil {
+		t.Errorf("fallback is not a JPEG: %v", err)
 	}
 }
 

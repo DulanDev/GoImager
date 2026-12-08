@@ -89,10 +89,10 @@ func warnMissingTools(cfg *config.Config, log *slog.Logger) {
 		log.Warn("mozjpeg cjpeg not found; JPEG optimization falls back to Go encoder", "path", cfg.Optimizer.MozjpegPath)
 	}
 	if cfg.Optimizer.CwebpPath != "" && !toolExists(cfg.Optimizer.CwebpPath) {
-		log.Warn("cwebp not found; WebP output unavailable", "path", cfg.Optimizer.CwebpPath)
+		log.Warn("cwebp not found; WebP output falls back to JPEG", "path", cfg.Optimizer.CwebpPath)
 	}
 	if cfg.Optimizer.AvifPath != "" && !toolExists(cfg.Optimizer.AvifPath) {
-		log.Warn("avifenc not found; AVIF output unavailable, falls back to JPEG", "path", cfg.Optimizer.AvifPath)
+		log.Warn("avifenc not found; AVIF output falls back to JPEG", "path", cfg.Optimizer.AvifPath)
 	}
 }
 

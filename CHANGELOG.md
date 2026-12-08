@@ -20,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A missing WebP or AVIF encoder (`cwebp` / `avifenc` path empty or not
+  on `PATH`) no longer fails the request. `/resize`, `/convert`,
+  `/thumbnail` and `/process` now return a JPEG, as `/optimize` already
+  did, and `/thumbnail` with no `format` works without `cwebp`. The
+  `WEBP_UNAVAILABLE` and `AVIF_UNAVAILABLE` error codes are gone (#14).
 - `ALLOWED_DOMAINS` is parsed the same way from env vars and YAML (#4).
   Entries are trimmed and empty entries dropped. A value with no entries
   left (`""`, `","`) leaves the setting unchanged. An explicit YAML list
