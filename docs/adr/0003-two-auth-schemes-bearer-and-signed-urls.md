@@ -66,7 +66,8 @@ browsers, so a secret cannot ship with it.
 
 ## Code
 
-- `cmd/server/main.go` (route wiring, `warnOpenProcess`)
+- `internal/handler/router.go` (route wiring)
+- `cmd/server/main.go` (`warnOpenProcess`)
 - `internal/middleware/auth.go`
 - `internal/middleware/sign.go`
 - `internal/sign/sign.go`

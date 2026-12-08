@@ -12,8 +12,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/gorilla/mux"
-
 	"github.com/DulanDev/GoImager/api"
 	"github.com/DulanDev/GoImager/internal/config"
 	"github.com/DulanDev/GoImager/internal/handler"
@@ -37,33 +35,11 @@ func run() int {
 	warnOpenProcess(&cfg, log)
 
 	srv := handler.New(cfg, log, api.OpenAPIYAML, sub(api.UIFS, "ui"))
-	r := mux.NewRouter()
-
-	rl := middleware.NewRateLimiter(cfg.RateLimit.RPS, cfg.RateLimit.RPM)
-
-	r.Use(middleware.ProcessingTimeAdapter())
-	r.Use(middleware.AuthAdapter(cfg.Auth.APIKey))
-	r.Use(rl.Adapter())
-	r.Use(middleware.RequestLogger(log))
-
-	r.HandleFunc("/health", srv.Health).Methods("GET")
-	r.HandleFunc("/info", srv.Info).Methods("POST")
-	r.HandleFunc("/resize", srv.Resize).Methods("POST")
-	r.HandleFunc("/convert", srv.Convert).Methods("POST")
-	r.HandleFunc("/optimize", srv.Optimize).Methods("POST")
-	r.HandleFunc("/thumbnail", srv.Thumbnail).Methods("POST")
-	r.Handle("/process", middleware.VerifySign(cfg.Auth.SigningKeysList(), http.HandlerFunc(srv.Process))).Methods("GET")
-	r.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte("GoImager"))
-	}).Methods("GET")
-	r.HandleFunc("/openapi.yaml", srv.OpenAPI).Methods("GET")
-	r.HandleFunc("/openapi.json", srv.OpenAPI).Methods("GET")
-	r.PathPrefix("/docs").Handler(srv.SwaggerUI()).Methods("GET")
 
 	addr := ":" + cfg.Server.Port
 	httpSrv := &http.Server{
 		Addr:              addr,
-		Handler:           r,
+		Handler:           handler.NewRouter(srv, cfg),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       60 * time.Second,
 		WriteTimeout:      60 * time.Second,
