@@ -133,7 +133,7 @@ of an error. An encoder that is found but fails is a `500`, except on
 ### `GET /health`
 
 ```json
-{ "status": "ok", "version": "1.2.0" }
+{ "status": "ok", "version": "1.3.0" }
 ```
 
 ### `POST /info`
