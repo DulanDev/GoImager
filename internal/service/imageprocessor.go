@@ -90,12 +90,9 @@ func ResizeImage(src io.Reader, width, height int, mode, format string, quality 
 		return nil, "", &ErrInvalid{Code: "INVALID_IMAGE", Message: fmt.Sprintf("could not decode image: %v", err)}
 	}
 
-	fmtArg := format
-	if strings.TrimSpace(fmtArg) == "" {
-		fmtArg = inFormat
-	}
-	if fmtArg, err = NormalizeFormat(fmtArg); err != nil {
-		return nil, "", &ErrInvalid{Code: "INVALID_FORMAT", Message: err.Error()}
+	outFormat, err := outputFormat(format, inFormat)
+	if err != nil {
+		return nil, "", err
 	}
 
 	bounds := img.Bounds()
@@ -123,7 +120,18 @@ func ResizeImage(src io.Reader, width, height int, mode, format string, quality 
 		return nil, "", &ErrInvalid{Code: "INVALID_MODE", Message: "mode must be fit, fill or stretch"}
 	}
 
-	return Encode(out, fmtArg, quality, cfg)
+	return Encode(out, outFormat, quality, cfg)
+}
+
+func outputFormat(requested, inFormat string) (string, error) {
+	if strings.TrimSpace(requested) == "" {
+		requested = inFormat
+	}
+	f, err := NormalizeFormat(requested)
+	if err != nil {
+		return "", &ErrInvalid{Code: "INVALID_FORMAT", Message: err.Error()}
+	}
+	return f, nil
 }
 
 func ConvertImage(src io.Reader, format string, quality int, cfg config.Optimizer) ([]byte, string, error) {
