@@ -236,11 +236,33 @@ func pngEncodeFile(path string, img image.Image) error {
 	return enc.Encode(f, img)
 }
 
-func clampQuality(q int) int {
-	if q <= 0 || q > 100 {
-		return 85
+const fallbackMaxFileSizeMB = 20
+
+func MaxFileSizeBytes(configuredMB int) int64 {
+	if configuredMB <= 0 {
+		configuredMB = fallbackMaxFileSizeMB
 	}
-	return q
+	return int64(configuredMB) << 20
+}
+
+const fallbackQuality = 85
+
+func EffectiveQuality(requested, configured int) int {
+	if validQuality(requested) {
+		return requested
+	}
+	if validQuality(configured) {
+		return configured
+	}
+	return fallbackQuality
+}
+
+func validQuality(q int) bool {
+	return q >= 1 && q <= 100
+}
+
+func clampQuality(q int) int {
+	return EffectiveQuality(q, fallbackQuality)
 }
 
 func min(a, b int) int {

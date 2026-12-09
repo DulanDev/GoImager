@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/DulanDev/GoImager/internal/config"
@@ -40,15 +41,9 @@ func writeError(w http.ResponseWriter, status int, code, msg string) {
 	_ = json.NewEncoder(w).Encode(errResp{Error: msg, Code: code})
 }
 
-func (s *Server) maxBytes() int64 {
-	if s.Cfg.Server.MaxFileSizeMB <= 0 {
-		return 20 << 20
-	}
-	return int64(s.Cfg.Server.MaxFileSizeMB) << 20
-}
-
 func (s *Server) parseMultipartForm(w http.ResponseWriter, r *http.Request) bool {
-	if err := r.ParseMultipartForm(s.maxBytes()); err != nil {
+	maxBytes := service.MaxFileSizeBytes(s.Cfg.Server.MaxFileSizeMB)
+	if err := r.ParseMultipartForm(maxBytes); err != nil {
 		msg := err.Error()
 		if msg == "http: POST body too large" || msg == "request body too large" {
 			writeError(w, http.StatusBadRequest, "PAYLOAD_TOO_LARGE", "request body exceeds max file size")
@@ -56,7 +51,7 @@ func (s *Server) parseMultipartForm(w http.ResponseWriter, r *http.Request) bool
 		}
 		s.Log.Warn("multipart parse failed",
 			"err", msg,
-			"maxBytes", s.maxBytes(),
+			"maxBytes", maxBytes,
 			"content_type", r.Header.Get("Content-Type"),
 			"method", r.Method)
 		writeError(w, http.StatusBadRequest, "INVALID_MULTIPART",
@@ -66,11 +61,17 @@ func (s *Server) parseMultipartForm(w http.ResponseWriter, r *http.Request) bool
 	return true
 }
 
-func (s *Server) defaultQuality() int {
-	if s.Cfg.Quality.Default <= 0 {
-		return 85
+func formQuality(w http.ResponseWriter, r *http.Request, configured int) (int, bool) {
+	v := r.FormValue("quality")
+	if v == "" {
+		return service.EffectiveQuality(0, configured), true
 	}
-	return s.Cfg.Quality.Default
+	n, err := strconv.Atoi(v)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "INVALID_QUALITY", "quality must be an integer 1-100")
+		return 0, false
+	}
+	return service.EffectiveQuality(n, configured), true
 }
 
 func (s *Server) optimizerCfg() config.Optimizer {

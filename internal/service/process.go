@@ -2,6 +2,7 @@ package service
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/color"
 	"io"
@@ -57,10 +58,17 @@ func Process(p ProcessParams, cfg config.Config, client *http.Client) ([]byte, s
 		return nil, "", &ErrInvalid{Code: "SRC_FETCH_FAILED", Message: "failed to fetch source image"}
 	}
 
+	limit := MaxFileSizeBytes(cfg.Server.MaxFileSizeMB)
+	if resp.ContentLength > limit {
+		return nil, "", errSrcTooLarge(limit)
+	}
 	var body bytes.Buffer
-	if _, err := io.Copy(&body, io.LimitReader(resp.Body, int64(cfg.Server.MaxFileSizeMB)<<20)); err != nil {
+	if _, err := io.Copy(&body, io.LimitReader(resp.Body, limit+1)); err != nil {
 		slog.Default().Debug("src read truncated", "src", p.Src, "err", err)
 		return nil, "", &ErrInvalid{Code: "SRC_FETCH_FAILED", Message: "failed to fetch source image"}
+	}
+	if int64(body.Len()) > limit {
+		return nil, "", errSrcTooLarge(limit)
 	}
 
 	img, inFormat, err := Decode(&body)
@@ -78,11 +86,11 @@ func Process(p ProcessParams, cfg config.Config, client *http.Client) ([]byte, s
 		return nil, "", &ErrInvalid{Code: "INVALID_FORMAT", Message: err.Error()}
 	}
 
-	quality := p.Q
-	if quality <= 0 {
-		quality = cfg.Quality.Default
-	}
-	return Encode(out, fmtArg, quality, cfg.Optimizer)
+	return Encode(out, fmtArg, EffectiveQuality(p.Q, cfg.Quality.Default), cfg.Optimizer)
+}
+
+func errSrcTooLarge(limit int64) error {
+	return &ErrInvalid{Code: "SRC_TOO_LARGE", Message: fmt.Sprintf("src image exceeds max file size of %d MB", limit>>20)}
 }
 
 func applyTransforms(img image.Image, p ProcessParams) image.Image {

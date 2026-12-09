@@ -65,7 +65,11 @@ placeholder dirs — do not assume they hold code.
 - Module path is **`github.com/DulanDev/GoImager`**. Imports are
   `github.com/DulanDev/GoImager/internal/...`. Renaming touches every file.
 - No `.env` required. Config works with env vars only (Docker/K8s friendly).
-- Multipart limit comes from `config.Server.MaxFileSizeMB` (default 20 MB).
+- Multipart limit and the `/process` source fetch limit both come from
+  `service.MaxFileSizeBytes(config.Server.MaxFileSizeMB)` (20 MB when ≤ 0);
+  an oversized `/process` source is `400 SRC_TOO_LARGE`. Quality goes
+  through `service.EffectiveQuality`: absent or out of range → the
+  endpoint's default (`DEFAULT_QUALITY`, or 80 on `/optimize`) → 85.
 - `MAX_DIMENSION` env/default `10000`; service also caps at internal
   `MaxDimCap = 100000` to reject oversized source images.
 - WebP output requires `cwebp` and AVIF output `avifenc` on PATH (bundled in

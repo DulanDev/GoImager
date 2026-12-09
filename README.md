@@ -164,7 +164,7 @@ of an error. An encoder that is found but fails is a `500`, except on
 | `height`  | integer | yes\*    | Target height in pixels. 0 = auto-scale                                     |
 | `mode`    | string  | no       | `fit` (default), `fill`, `stretch`                                          |
 | `format`  | string  | no       | Output: `jpeg`, `png`, `webp`, `gif` (`webp` is JPEG if `cwebp` is missing) |
-| `quality` | integer | no       | Compression quality 1–100 (default: 85)                                     |
+| `quality` | integer | no       | Quality 1–100. Absent or out of range: `DEFAULT_QUALITY` (85)               |
 
 \*At least one of `width` / `height` must be non-zero. When `format` is omitted
 the input format is preserved.
@@ -177,7 +177,7 @@ Returns the transformed image binary with the matching `Content-Type`.
 | --------- | ------- | -------- | ------------------------------------------------------------------------------------------------- |
 | `image`   | file    | yes      | Image to convert                                                                                  |
 | `format`  | string  | yes      | Target: `jpeg`, `png`, `webp`, `gif`, `avif` (`webp`/`avif` are JPEG if their encoder is missing) |
-| `quality` | integer | no       | Compression quality 1–100 (default: 85)                                                           |
+| `quality` | integer | no       | Quality 1–100. Absent or out of range: `DEFAULT_QUALITY` (85)                                     |
 
 ### `POST /optimize`
 
@@ -214,7 +214,7 @@ binary, ready for direct use in `<img src="...">`.
 | `h`      | integer | Target height                                                                      |
 | `mode`   | string  | `fit` (default), `fill`, `stretch`                                                 |
 | `format` | string  | `jpeg`, `png`, `webp`, `avif` (`webp`/`avif` are JPEG if their encoder is missing) |
-| `q`      | integer | Quality 1–100                                                                      |
+| `q`      | integer | Quality 1–100 (absent or out of range: `DEFAULT_QUALITY`)                          |
 | `blur`   | float   | Gaussian blur radius (e.g. `1.5`)                                                  |
 | `sharp`  | float   | Sharpen sigma (e.g. `1.0`)                                                         |
 | `rotate` | integer | `90`, `180`, `270`                                                                 |
@@ -239,6 +239,11 @@ When `SIGNING_KEY` is set, every `/process` URL must carry `exp` + `sig`;
 expired → `410 Gone`, bad/missing signature → `401`. See
 [Authentication](#authentication) for signing code.
 
+The fetched `src` is held to the same `MAX_FILE_SIZE_MB` limit as uploads
+(20 MB when the setting is zero or negative). A larger source returns `400`
+with code `SRC_TOO_LARGE`. Other `400` codes are `MISSING_SRC`, `INVALID_SRC`,
+`DOMAIN_NOT_ALLOWED`, `SRC_FETCH_FAILED`, `INVALID_IMAGE` and `INVALID_FORMAT`.
+
 ### `POST /thumbnail` _(v1.1)_
 
 Fixed-size center-crop thumbnail.
@@ -249,7 +254,7 @@ Fixed-size center-crop thumbnail.
 | `width`   | integer | yes      | Thumbnail width                                             |
 | `height`  | integer | yes      | Thumbnail height                                            |
 | `format`  | string  | no       | Output format (default: `webp`; JPEG if `cwebp` is missing) |
-| `quality` | integer | no       | Quality 1–100 (default: 85)                                 |
+| `quality` | integer | no       | Quality 1–100. Absent or out of range: `DEFAULT_QUALITY`    |
 
 ## Authentication
 

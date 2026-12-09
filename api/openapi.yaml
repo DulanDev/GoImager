@@ -255,6 +255,10 @@ paths:
         `HMAC-SHA256(key, "/process?" + sorted_query_without_sig)` and rejects
         mismatches with `401`; expired `exp` returns `410 Gone`. When signing
         is disabled (`SIGNING_KEY` empty) the request is open.
+
+        **Source size.** The fetched `src` is limited to `MAX_FILE_SIZE_MB`,
+        the same limit as uploads (20 MB when the setting is zero or
+        negative). A larger source returns `400` with code `SRC_TOO_LARGE`.
       security:
         - hmacQuery: []
         - {}
@@ -264,7 +268,7 @@ paths:
         - { name: h, in: query, schema: { type: integer, minimum: 0 }, description: Target height. }
         - { name: mode, in: query, schema: { type: string, enum: [fit, fill, stretch], default: fit } }
         - { name: format, in: query, schema: { type: string, enum: [jpeg, png, webp, avif] } }
-        - { name: q, in: query, schema: { type: integer, minimum: 1, maximum: 100 }, description: Quality 1–100. }
+        - { name: q, in: query, schema: { type: integer, minimum: 1, maximum: 100 }, description: "Quality 1–100. Absent or out of range uses `DEFAULT_QUALITY`, or 85 if that is itself outside 1–100." }
         - { name: blur, in: query, schema: { type: number, format: float }, description: Gaussian blur radius (e.g. `1.5`). }
         - { name: sharp, in: query, schema: { type: number, format: float }, description: "Sharpen sigma (e.g. `1.0`)." }
         - { name: rotate, in: query, schema: { type: integer, enum: [90, 180, 270] } }
@@ -275,7 +279,13 @@ paths:
         "200":
           $ref: "#/components/responses/ImageBinary"
         "400":
-          $ref: "#/components/responses/BadRequest"
+          description: |
+            Invalid request. `code` is one of `MISSING_SRC`, `INVALID_SRC`,
+            `DOMAIN_NOT_ALLOWED`, `SRC_FETCH_FAILED`, `SRC_TOO_LARGE` (source
+            larger than `MAX_FILE_SIZE_MB`), `INVALID_IMAGE` or `INVALID_FORMAT`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "401":
           $ref: "#/components/responses/Unauthorized"
         "410":
